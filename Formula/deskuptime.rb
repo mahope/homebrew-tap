@@ -1,8 +1,8 @@
 class Deskuptime < Formula
   desc "Website uptime monitor CLI: uptime, SSL expiry and content checks"
   homepage "https://github.com/mahope/deskuptime"
-  url "https://github.com/mahope/deskuptime/releases/download/v0.2.5-cli/deskuptime-0.2.5.tar.gz"
-  sha256 "ee519b491cea474fd656188deb8f5cd95023695e06281852bf49a1d7806017cf"
+  url "https://github.com/mahope/deskuptime/releases/download/v0.2.9-cli/deskuptime-0.2.9.tar.gz"
+  sha256 "0e4d6d058eb231f086b8af7cc318a6db7a96e3e14028d97ea3415fc12a0d8d85"
   license "MIT"
 
   depends_on "node"
