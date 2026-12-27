@@ -1,8 +1,8 @@
 class CleanCopy < Formula
   desc "Copy/paste text as clean Markdown from your terminal"
   homepage "https://github.com/mahope/clean-copy-cli"
-  url "https://github.com/mahope/clean-copy-cli/releases/download/v1.5.2/clean-copy-1.5.2.tar.gz"
-  sha256 "e988b5daa397efcda127dcff5895610a7f6c2f6b32c28dd93e5c538fbc66574b"
+  url "https://github.com/mahope/clean-copy-cli/releases/download/v1.5.3/clean-copy-1.5.3.tar.gz"
+  sha256 "b05bb746d7ecb74569592ca231860fc0d76d7914a61cd51db2344397deccad1b"
 
   depends_on "node"
 
