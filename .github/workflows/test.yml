@@ -1,0 +1,70 @@
+name: Test changed formulas
+
+# Installs every formula a pull request changes, upgrades from the version on
+# main and goes back again. Publishes nothing.
+on:
+  pull_request:
+    paths: ['Formula/**', '.github/workflows/test.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      HOMEBREW_NO_ANALYTICS: 1
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install, upgrade and go back
+        run: |
+          set -euo pipefail
+          command -v brew >/dev/null || eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          new="$(git rev-parse HEAD)"
+          names="$(git diff --name-only --diff-filter=AM "$BASE" "$new" -- Formula | sed 's|^Formula/||;s|\.rb$||')"
+          [ -n "$names" ] || { echo "No formula changed"; exit 0; }
+          tap="$(brew --repository)/Library/Taps/mahope/homebrew-tap"
+          mkdir -p "$(dirname "$tap")"
+          cp -R "$GITHUB_WORKSPACE" "$tap"
+          brew trust mahope/tap 2>/dev/null || true
+          version() { brew list --versions "$1" | awk '{print $NF}'; }
+          for name in $names; do
+            formula="mahope/tap/$name"
+            echo "::group::$name: audit, install and test"
+            brew audit --strict --online "$formula"
+            brew install "$formula"
+            brew test "$formula"
+            wanted="$(version "$name")"
+            brew uninstall "$formula"
+            echo "::endgroup::"
+            if git cat-file -e "$BASE:Formula/$name.rb" 2>/dev/null; then
+              echo "::group::$name: upgrade from main and go back"
+              git -C "$tap" checkout -q "$BASE"
+              brew install "$formula"
+              before="$(version "$name")"
+              git -C "$tap" checkout -q "$new"
+              brew upgrade "$formula" || true
+              [ "$(version "$name")" = "$wanted" ] || { echo "::error::upgrade ended on $(version "$name"), expected $wanted"; exit 1; }
+              brew test "$formula"
+              git -C "$tap" checkout -q "$BASE"
+              brew uninstall --force "$formula"
+              brew install "$formula"
+              [ "$(version "$name")" = "$before" ] || { echo "::error::could not go back to $before"; exit 1; }
+              brew test "$formula"
+              brew uninstall --force "$formula"
+              git -C "$tap" checkout -q "$new"
+              echo "$name: $before -> $wanted -> $before works"
+              echo "::endgroup::"
+            fi
+          done
